@@ -90,7 +90,7 @@ function rPost(p){
   return '';
 }
 /* ---------- screens ---------- */
-const TABS=[['all','全部'],['pri','重點範圍'],['again','要再看'],['lq','長題練習'],['cn','中→英']];
+const TABS=[['all','全部'],['pri','重點範圍'],['again','要再看'],['lq','長題練習'],['cn','中→英'],['lib','閱讀']];
 function renderHeader(){
   const show=V.nav==='home';
   $('#tabs').style.display=show?'flex':'none';$('#chips').style.display=show&&V.tab!=='cn'?'flex':'none';
@@ -106,6 +106,7 @@ function feed(list,emptyMsg){
 }
 function home(){
   if(V.tab==='cn'){cn();return;}
+  if(V.tab==='lib'){lib();return;}
   const msg={again:'未有「要再看」的帖。按帖子下面的書籤,或者在定義帖按「要再看」。',lq:'這個章節沒有長題。'}[V.tab];
   $('#main').innerHTML=feed(filtered(),msg);
 }
@@ -222,3 +223,17 @@ const tdraw=()=>{$('#timer').textContent=String(Math.floor(left/60)).padStart(2,
 $('#timer').onclick=()=>{if(T){clearInterval(T);T=null;left=1500;tdraw();}else{T=setInterval(()=>{left--;if(left<=0){clearInterval(T);T=null;left=1500;$('#timer').textContent='休息 5 分鐘';return;}tdraw();},1000);}};
 render();
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
+
+/* 閱讀材料 */
+function lib(){
+  const dom=u=>{try{return new URL(u).hostname.replace('www.','')}catch(e){return ''}};
+  const sumFor=l=>READS.find(r=>dom(r.url)&&dom(r.url)===dom(l.url)&&(l.url.split('/').slice(3,5).join('/')===r.url.split('/').slice(3,5).join('/')));
+  let h='<div class="page"><h2>閱讀材料</h2><p class="zh">課堂討論 (Week 2–9) 用過嘅全部文章、影片同網站。撳「打開」會喺新分頁開原文(要上網)。有 📝 嘅係我寫咗重點摘要,喺主頁 feed 都搵到。連結唔完整嘅,會改為用 Google 搜尋標題。</p></div>';
+  let wk='';
+  LIB.forEach((l,i)=>{
+    if(l.wk!==wk){wk=l.wk;h+='<div class="page" style="padding-bottom:0"><h3 style="margin:8px 0 0">'+esc(wk)+'</h3></div>';}
+    const s=sumFor(l);
+    h+=piece(null,'<span class="lbl">'+esc(l.sec)+'</span><p class="en"><b>'+esc(l.t)+'</b></p>'+(s?'<details class="model"><summary class="zh">📝 重點摘要</summary><ul>'+s.pts.map(x=>'<li>'+x+'</li>').join('')+'</ul><p class="zh">考試點用:'+s.exam+'</p></details>':'')+'<div class="row" style="margin-top:6px"><a class="btn" href="'+esc(l.url)+'" target="_blank" rel="noopener">'+(l.trunc?'🔎 搜尋原文':'🔗 打開原文')+'</a><span class="zh" style="align-self:center">'+esc(dom(l.url))+'</span></div>',{t:'閱讀',last:true});
+  });
+  $('#main').innerHTML=h;
+}

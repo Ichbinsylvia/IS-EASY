@@ -2,27 +2,38 @@
 /* ---------- AI 批改 + 錯題重練 (OpenAI-compatible API, key stays on this phone) ---------- */
 const AIK='is-ai-v1';
 const AI_PRE={
-  deepseek:{name:'DeepSeek',base:'https://api.deepseek.com',model:'deepseek-chat',keyUrl:'https://platform.deepseek.com/api_keys'},
-  openrouter:{name:'OpenRouter (免費模型)',base:'https://openrouter.ai/api/v1',model:'deepseek/deepseek-chat-v3-0324:free',keyUrl:'https://openrouter.ai/keys'}
+  openrouter:{name:'OpenRouter 免費 ✅',base:'https://openrouter.ai/api/v1',model:'',keyUrl:'https://openrouter.ai/keys',note:'完全免費:用 Google 帳戶登入 OpenRouter → Keys → Create Key,唔使俾卡。app 會自動揀一個免費模型 (名尾有 :free)。限制:每日大約 50 次,有時會慢少少。'},
+  gemini:{name:'Google Gemini 免費',base:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-flash-latest',keyUrl:'https://aistudio.google.com/apikey',note:'免費:用 Google 帳戶喺 AI Studio 拎 key。注意:Google 唔支援香港地區,喺香港直接用可能會顯示 location not supported。'},
+  deepseek:{name:'DeepSeek (付費)',base:'https://api.deepseek.com',model:'deepseek-chat',keyUrl:'https://platform.deepseek.com/api_keys',note:'要先喺 platform.deepseek.com 自己增值(預付),每次批改大約 HK$0.01,從預付餘額扣;冇餘額就用唔到,唔會自動扣卡。'}
 };
-let AI={p:'deepseek',key:'',model:''};
+let AI={p:'openrouter',key:'',model:'',keys:{}};
 try{const r=localStorage.getItem(AIK);if(r)AI=Object.assign(AI,JSON.parse(r));}catch(e){}
 const aiSave=()=>{try{localStorage.setItem(AIK,JSON.stringify(AI));}catch(e){}};
 const aiOn=()=>!!AI.key;
 S.wrong=S.wrong||{};S.drill=S.drill||null;S.dans=S.dans||{};
 
-async function aiChat(sys,user){
-  const P=AI_PRE[AI.p]||AI_PRE.deepseek;
+async function pickFree(){
+  const r=await fetch('https://openrouter.ai/api/v1/models');const j=await r.json();
+  const ids=(j.data||[]).map(m=>m.id).filter(id=>id.endsWith(':free'));
+  const pref=['deepseek/deepseek-chat','deepseek','qwen','meta-llama','google/gemma','mistral'];
+  for(const p of pref){const f=ids.find(id=>id.startsWith(p)&&!/vision|vl|coder|r1-distill/i.test(id));if(f)return f;}
+  if(!ids.length)throw new Error('OpenRouter 暫時冇免費模型');return ids[0];
+}
+async function aiChat(sys,user,_retry){
+  const P=AI_PRE[AI.p]||AI_PRE.openrouter;
+  if(AI.p==='openrouter'&&!AI.model){AI.model=await pickFree();aiSave();}
   if(!AI.key)throw new Error('未設定 API key:去「我的」→ AI 批改設定');
   if(!navigator.onLine)throw new Error('AI 批改要上網,而家係離線');
   const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),60000);
   let r;
   try{r=await fetch(P.base+'/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+AI.key},
-    body:JSON.stringify({model:AI.model||P.model,temperature:0.3,response_format:{type:'json_object'},messages:[{role:'system',content:sys},{role:'user',content:user}]})});}
+    body:JSON.stringify({model:AI.model||P.model,temperature:0.3,...(_retry?{}:{response_format:{type:'json_object'}}),messages:[{role:'system',content:sys},{role:'user',content:user}]})});}
   catch(e){clearTimeout(to);throw new Error(e.name==='AbortError'?'AI 太耐冇回應,再試一次':'連唔到 AI 伺服器:'+e.message);}
   clearTimeout(to);
   if(!r.ok){let t='';try{t=(await r.json()).error.message;}catch(e){}
-    throw new Error(r.status===401?'API key 唔啱':r.status===402?'DeepSeek 帳戶冇餘額,要先增值':r.status===429?'太多請求,等一陣再試':'AI 錯誤 '+r.status+' '+t);}
+    if(!_retry&&(r.status===400||r.status===404)){if(AI.p==='openrouter'){AI.model='';aiSave();}return aiChat(sys,user,true);}
+    if(/location/i.test(t))throw new Error('呢個 AI 唔支援你所在地區,請轉用 OpenRouter 免費');
+    throw new Error(r.status===401?'API key 唔啱':r.status===402?'帳戶冇餘額 (DeepSeek 要先增值;或者轉用 OpenRouter 免費)':r.status===429?'太多請求,等一陣再試':'AI 錯誤 '+r.status+' '+t);}
   const j=await r.json();let c=(j.choices&&j.choices[0].message.content)||'';
   c=c.replace(/^```(json)?/,'').replace(/```$/,'').trim();
   const i=c.indexOf('{'),k=c.lastIndexOf('}');
@@ -66,19 +77,19 @@ document.addEventListener('click',async e=>{
 
 /* ---------- settings (in 我的) ---------- */
 function aiSettingsHTML(){
-  const P=AI_PRE[AI.p]||AI_PRE.deepseek;
+  const P=AI_PRE[AI.p]||AI_PRE.openrouter;
   return '<h2 style="margin-top:20px">🤖 AI 批改設定</h2><p class="zh">用你自己嘅 API key,AI 會根據參考答案幫你改長題、記低錯題、出新題。Key 只存喺呢部手機,唔會上傳去其他地方。要上網先用到。</p>'+
   '<div class="row">'+Object.entries(AI_PRE).map(([k,v])=>'<button class="chip" aria-pressed="'+(AI.p===k)+'" data-aip="'+k+'">'+esc(v.name)+'</button>').join('')+'</div>'+
-  '<p class="zh">'+(AI.p==='deepseek'?'DeepSeek:每次批改大約 HK$0.01,要先喺 platform.deepseek.com 增值少少(例如 US$2)。':'OpenRouter:有免費模型,但免費版每日有次數限制,有時會慢。')+' 取 key:<a href="'+P.keyUrl+'" target="_blank" rel="noopener">'+P.keyUrl.replace('https://','')+'</a></p>'+
-  '<input id="aikey" type="password" autocomplete="off" placeholder="貼上 API key (sk-...)" value="'+esc(AI.key)+'" style="width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)">'+
+  '<p class="zh">'+P.note+' 取 key:<a href="'+P.keyUrl+'" target="_blank" rel="noopener">'+P.keyUrl.replace('https://','')+'</a></p>'+
+  '<input id="aikey" type="password" autocomplete="off" placeholder="貼上 API key" value="'+esc(AI.key)+'" style="width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)">'+
   '<div class="row"><button class="btn pri" id="aisave">儲存</button><button class="btn" id="aitest">測試連線</button>'+(AI.key?'<button class="btn" id="aidel">刪除 key</button>':'')+'</div><div id="aimsg" class="zh"></div>';
 }
 function aiSettingsBind(){
-  document.querySelectorAll('[data-aip]').forEach(b=>b.onclick=()=>{AI.p=b.dataset.aip;AI.model='';aiSave();render();});
+  document.querySelectorAll('[data-aip]').forEach(b=>b.onclick=()=>{AI.keys=AI.keys||{};AI.keys[AI.p]=AI.key;AI.p=b.dataset.aip;AI.key=AI.keys[AI.p]||'';AI.model='';aiSave();render();});
   const s=$('#aisave');if(s)s.onclick=()=>{AI.key=$('#aikey').value.trim();aiSave();$('#aimsg').textContent='已儲存 ✅';};
   const d=$('#aidel');if(d)d.onclick=()=>{AI.key='';aiSave();render();};
   const t=$('#aitest');if(t)t.onclick=async()=>{AI.key=$('#aikey').value.trim();aiSave();$('#aimsg').textContent='測試緊…';
-    try{const r=await aiChat('Reply only JSON {"ok":true}','ping');$('#aimsg').textContent=r.ok?'連線成功 ✅ 可以用 AI 批改':'有回應,但格式怪:'+JSON.stringify(r);}
+    try{const r=await aiChat('Reply only JSON {"ok":true}','ping');$('#aimsg').textContent=r.ok?'連線成功 ✅ 可以用 AI 批改'+(AI.model?'(模型:'+AI.model+')':''):'有回應,但格式怪:'+JSON.stringify(r);}
     catch(e){$('#aimsg').textContent='⚠️ '+e.message;}};
 }
 
