@@ -123,22 +123,24 @@ function video(){
 }
 function practice(){
   const sub=V.psub||'mock';
-  let h='<div class="tabs" style="position:sticky;top:calc(52px + env(safe-area-inset-top));background:var(--bg);z-index:5">'+[['mock','模擬卷'],['gen','抽題機']].map(([k,l])=>'<button class="tab" aria-selected="'+(sub===k)+'" data-psub="'+k+'">'+l+'</button>').join('')+'</div>';
+  let h='<div class="tabs" style="position:sticky;top:calc(52px + env(safe-area-inset-top));background:var(--bg);z-index:5">'+[['mock','模擬卷'],['drill','錯題重練'],['gen','抽題機']].map(([k,l])=>'<button class="tab" aria-selected="'+(sub===k)+'" data-psub="'+k+'">'+l+'</button>').join('')+'</div>';
   if(sub==='mock'){
     const q=MOCK[V.mq];
     h+='<div class="page"><p class="zh">4 條按期末格式寫的練習題(情境虛構),每條 25 分,限時 30 分鐘:按右上角計時器開始。</p><div class="row" style="margin-top:0">'+MOCK.map((m,i)=>'<button class="chip" aria-pressed="'+(V.mq===i)+'" data-mq="'+i+'">Q'+(i+1)+'</button>').join('')+'</div></div>';
     h+=piece(null,'<p><b>'+esc(q.t)+'</b> · 25 marks</p><div class="box en">'+esc(q.art)+'</div>',{t:'模擬卷',last:true});
-    q.sub.forEach((s,i)=>{const k='m'+V.mq+'-'+i;h+=piece(null,'<p class="en">'+esc(s.q)+' <b>('+s.m+' marks)</b></p><textarea data-mans="'+k+'" aria-label="答案">'+esc(S.mock[k]||'')+'</textarea>'+(V.open[k]?'<div class="model en">'+s.a+'</div>':'<button class="reveal" data-open="'+k+'">看參考答案</button>'),{t:'分題 '+'abcd'[i],last:true});});
+    q.sub.forEach((s,i)=>{const k='m'+V.mq+'-'+i;h+=piece(null,'<p class="en">'+esc(s.q)+' <b>('+s.m+' marks)</b></p><textarea data-mans="'+k+'" aria-label="答案">'+esc(S.mock[k]||'')+'</textarea>'+(typeof aiBtn=='function'?aiBtn(k,{get:()=>({q:s.q,ctx:q.art,model:s.a,marks:s.m,topic:q.t,ans:S.mock[k]||'',wk:k})}):'')+(V.open[k]?'<div class="model en">'+s.a+'</div>':'<button class="reveal" data-open="'+k+'">看參考答案</button>'),{t:'分題 '+'abcd'[i],last:true});});
+  }else if(sub==='drill'){h+=drillHTML();
   }else{
     h+='<div class="page"><p class="zh">隨機抽一個概念、一間公司、一種問法。先用六角度寫,再對答案骨架。</p><button class="btn pri" id="roll">抽一題</button></div>';
     if(V.g){const c=CARDS[V.g.c],F=FIRMS[V.g.f],q=QT[V.g.t](c);
-      h+=piece(null,'<p class="en">'+esc(q.q.replace('{F}',F))+' <b>('+q.m+' marks)</b></p><p class="zh">'+q.how+'</p><textarea id="gta" aria-label="答案"></textarea>'+(V.gs?'<div class="model en"><p><b>Definition.</b> '+esc(c.en)+' is defined as '+esc(lc(c.def))+'</p><p><b>Benefits:</b></p><ol>'+c.B.map(x=>'<li>'+esc(x[2])+'</li>').join('')+'</ol><p><b>Risks:</b></p><ol>'+c.R.map(x=>'<li>'+esc(x[2])+'</li>').join('')+'</ol><p><b>Recommendation.</b> '+esc(c.rec)+'</p><p class="zh">把例子換成 '+esc(F)+' 的情境。</p></div>':'<button class="reveal" id="gshow">看答案骨架</button>'),{t:'抽題機',last:true});}
+      h+=piece(null,'<p class="en">'+esc(q.q.replace('{F}',F))+' <b>('+q.m+' marks)</b></p><p class="zh">'+q.how+'</p><textarea id="gta" aria-label="答案"></textarea>'+(typeof aiBtn=='function'?aiBtn('gen',{get:()=>({q:q.q.replace('{F}',F),model:c.en+' is defined as '+lc(c.def)+' Benefits: '+c.B.map(x=>x[2]).join(' ')+' Risks: '+c.R.map(x=>x[2]).join(' ')+' Recommendation: '+c.rec,marks:q.m,topic:c.en,ans:($('#gta')||{}).value||''})}):'')+(V.gs?'<div class="model en"><p><b>Definition.</b> '+esc(c.en)+' is defined as '+esc(lc(c.def))+'</p><p><b>Benefits:</b></p><ol>'+c.B.map(x=>'<li>'+esc(x[2])+'</li>').join('')+'</ol><p><b>Risks:</b></p><ol>'+c.R.map(x=>'<li>'+esc(x[2])+'</li>').join('')+'</ol><p><b>Recommendation.</b> '+esc(c.rec)+'</p><p class="zh">把例子換成 '+esc(F)+' 的情境。</p></div>':'<button class="reveal" id="gshow">看答案骨架</button>'),{t:'抽題機',last:true});}
   }
   $('#main').innerHTML=h;
   document.querySelectorAll('[data-psub]').forEach(b=>b.onclick=()=>{V.psub=b.dataset.psub;render();});
   document.querySelectorAll('[data-mq]').forEach(b=>b.onclick=()=>{V.mq=+b.dataset.mq;render();window.scrollTo(0,0);});
   document.querySelectorAll('[data-mans]').forEach(t=>t.oninput=()=>{S.mock[t.dataset.mans]=t.value;save();});
   const r=$('#roll');if(r)r.onclick=()=>{V.g={c:Math.floor(Math.random()*CARDS.length),t:Math.floor(Math.random()*QT.length),f:Math.floor(Math.random()*FIRMS.length)};V.gs=false;render();};
+  if(sub==='drill')drillBind();
   const g=$('#gshow');if(g)g.onclick=()=>{const t=$('#gta').value;V.gs=true;render();$('#gta').value=t;};
 }
 const FIRMS=['a traditional Hong Kong bank','a cosmetics retail chain','an online shoe store','a travel agency with offices in Asia','a logistics company','a university library','a hospital','a fast-food chain'];
@@ -149,9 +151,10 @@ function me(){
   U.forEach(u=>{const d=defs.filter(p=>p.u===u),ok=d.filter(p=>S.cards[p.id]===1).length,lq=u.lq.filter((q,i)=>S.lq[u.id+'-'+i]===1).length;
     h+='<div class="stat"><div><b>'+esc(u.tab)+'</b> '+(u.pri?'<span class="meta"><span class="pri">重點</span></span>':'')+'<div class="zh">'+esc(u.t)+'</div><div class="bar"><i style="width:'+(d.length?ok/d.length*100:0)+'%"></i></div></div><div class="zh" style="text-align:right">定義 '+ok+'/'+d.length+'<br>長題 '+lq+'/'+u.lq.length+'</div></div>';});
   h+='<h2 style="margin-top:20px">考試資料</h2><ul class="zh" style="color:var(--ink)"><li>Closed book,2 小時,4 條長題 × 25 分。</li><li>題型:情境、定義、好處和風險、建議。</li><li>答題公式:立場 → 定義 → 連結 → 例子。</li><li>見到複數名詞(solutions)至少寫兩點;1 分約 1 分鐘;不要留白。</li><li>考試日期以 AIMS 為準。</li></ul>';
-  h+='<div class="row"><button class="btn" id="reset">清除所有進度</button></div></div>';
+  h+=(typeof aiSettingsHTML=='function'?aiSettingsHTML():'')+'<div class="row"><button class="btn" id="reset">清除所有進度</button></div><p class="zh" style="margin-top:16px">© 2026 Sylvia Cheung. All rights reserved.</p></div>';
   $('#main').innerHTML=h;
-  $('#reset').onclick=()=>openSheet('<h3>確定清除所有進度?</h3><p class="zh">記得了、要再看、你寫的答案都會刪除,不能復原。</p><div class="row"><button class="btn" data-close>取消</button><button class="btn pri" id="doreset">清除</button></div>',()=>{$('#doreset').onclick=()=>{S={cards:{},bm:{},lq:{},ans:{},cn:{},mock:{}};save();closeSheet();render();};});
+  if(typeof aiSettingsBind=='function')aiSettingsBind();
+  $('#reset').onclick=()=>openSheet('<h3>確定清除所有進度?</h3><p class="zh">記得了、要再看、你寫的答案都會刪除,不能復原。</p><div class="row"><button class="btn" data-close>取消</button><button class="btn pri" id="doreset">清除</button></div>',()=>{$('#doreset').onclick=()=>{S={cards:{},bm:{},lq:{},ans:{},cn:{},mock:{},wrong:{},drill:null,dans:{}};save();closeSheet();render();};});
 }
 /* 中→英 */
 function cnPool(f){const p=[];
@@ -188,7 +191,7 @@ function writeSheet(p){
         $('#wm').innerHTML='<div class="model en">'+kwHTML(p.d.d,false)+'<p class="zh">你寫中了 '+hit.length+' / '+kws.length+' 個字眼'+(hit.length<kws.length?':漏了 '+kws.filter(w=>!hit.includes(w)).map(esc).join('、'):',全中!')+'</p></div>';};});
   }else if(p.type==='lq'){
     const k=p.u.id+'-'+p.i;
-    openSheet('<h3>長題 · '+p.q.m+' marks</h3><p class="en">'+esc(p.q.q)+'</p><textarea id="wa" placeholder="立場 → 定義 → 連結 → 例子">'+esc(S.ans[k]||'')+'</textarea><div id="wm"></div><div class="row"><button class="btn" data-close>關閉</button><button class="btn pri" id="wshow">看參考答案</button></div>',()=>{
+    openSheet('<h3>長題 · '+p.q.m+' marks</h3><p class="en">'+esc(p.q.q)+'</p><textarea id="wa" placeholder="立場 → 定義 → 連結 → 例子">'+esc(S.ans[k]||'')+'</textarea>'+(typeof aiBtn=='function'?aiBtn('lq-'+k,{get:()=>({q:p.q.q,model:p.q.a,marks:p.q.m,topic:p.u.t,ans:S.ans[k]||'',wk:'lq-'+k})}):'')+'<div id="wm"></div><div class="row"><button class="btn" data-close>關閉</button><button class="btn pri" id="wshow">看參考答案</button></div>',()=>{
       $('#wa').oninput=()=>{S.ans[k]=$('#wa').value;save();};
       $('#wshow').onclick=()=>{$('#wm').innerHTML='<div class="model en">'+p.q.a+(p.q.tip?'<p class="zh">'+p.q.tip+'</p>':'')+'</div><div class="row"><button class="btn" id="lq0">要再練</button><button class="btn pri" id="lq1">我寫到主要字眼了</button></div>';
         $('#lq0').onclick=()=>{S.lq[k]=0;save();closeSheet();render();};$('#lq1').onclick=()=>{S.lq[k]=1;save();closeSheet();render();};};});
