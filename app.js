@@ -222,7 +222,7 @@ let T=null,left=1500;
 const tdraw=()=>{$('#timer').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');};
 $('#timer').onclick=()=>{if(T){clearInterval(T);T=null;left=1500;tdraw();}else{T=setInterval(()=>{left--;if(left<=0){clearInterval(T);T=null;left=1500;$('#timer').textContent='休息 5 分鐘';return;}tdraw();},1000);}};
 render();
-if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
+if('serviceWorker' in navigator){try{const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload();}});navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update();});}).catch(()=>{});}catch(e){}}
 
 /* 閱讀材料 */
 function lib(){

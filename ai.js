@@ -2,11 +2,11 @@
 /* ---------- AI 批改 + 錯題重練 (OpenAI-compatible API, key stays on this phone) ---------- */
 const AIK='is-ai-v1';
 const AI_PRE={
+  deepseek:{name:'DeepSeek',base:'https://api.deepseek.com',model:'deepseek-chat',keyUrl:'https://platform.deepseek.com/api_keys',note:'要先喺 platform.deepseek.com 自己增值(預付),每次批改大約 HK$0.01,從預付餘額扣;冇餘額就用唔到,唔會自動扣卡。'}
   openrouter:{name:'OpenRouter 免費 ✅',base:'https://openrouter.ai/api/v1',model:'',keyUrl:'https://openrouter.ai/keys',note:'完全免費:用 Google 帳戶登入 OpenRouter → Keys → Create Key,唔使俾卡。app 會自動揀一個免費模型 (名尾有 :free)。限制:每日大約 50 次,有時會慢少少。'},
   gemini:{name:'Google Gemini 免費',base:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-flash-latest',keyUrl:'https://aistudio.google.com/apikey',note:'免費:用 Google 帳戶喺 AI Studio 拎 key。注意:Google 唔支援香港地區,喺香港直接用可能會顯示 location not supported。'},
-  deepseek:{name:'DeepSeek (付費)',base:'https://api.deepseek.com',model:'deepseek-chat',keyUrl:'https://platform.deepseek.com/api_keys',note:'要先喺 platform.deepseek.com 自己增值(預付),每次批改大約 HK$0.01,從預付餘額扣;冇餘額就用唔到,唔會自動扣卡。'}
 };
-let AI={p:'openrouter',key:'',model:'',keys:{}};
+let AI={p:'deepseek',key:'',model:'',keys:{}};
 try{const r=localStorage.getItem(AIK);if(r)AI=Object.assign(AI,JSON.parse(r));}catch(e){}
 const aiSave=()=>{try{localStorage.setItem(AIK,JSON.stringify(AI));}catch(e){}};
 const aiOn=()=>!!AI.key;
