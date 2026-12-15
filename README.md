@@ -2,7 +2,7 @@
 
 A Threads-style revision app for **CB2500 / GE2263 Information Management** (City University of Hong Kong), built as an offline Progressive Web App (PWA) for iPhone.
 
-**👉 Open the app:** https://ichbinsyliva.github.io/IS-EASY/
+**👉 Open the app:** https://ichbinsylvia.github.io/IS-EASY/
 (In Safari: Share → Add to Home Screen, then open it once on Wi-Fi so everything downloads for offline use.)
 
 ---
