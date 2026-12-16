@@ -152,8 +152,10 @@ function me(){
   U.forEach(u=>{const d=defs.filter(p=>p.u===u),ok=d.filter(p=>S.cards[p.id]===1).length,lq=u.lq.filter((q,i)=>S.lq[u.id+'-'+i]===1).length;
     h+='<div class="stat"><div><b>'+esc(u.tab)+'</b> '+(u.pri?'<span class="meta"><span class="pri">重點</span></span>':'')+'<div class="zh">'+esc(u.t)+'</div><div class="bar"><i style="width:'+(d.length?ok/d.length*100:0)+'%"></i></div></div><div class="zh" style="text-align:right">定義 '+ok+'/'+d.length+'<br>長題 '+lq+'/'+u.lq.length+'</div></div>';});
   h+='<h2 style="margin-top:20px">考試資料</h2><ul class="zh" style="color:var(--ink)"><li>Closed book,2 小時,4 條長題 × 25 分。</li><li>題型:情境、定義、好處和風險、建議。</li><li>答題公式:立場 → 定義 → 連結 → 例子。</li><li>見到複數名詞(solutions)至少寫兩點;1 分約 1 分鐘;不要留白。</li><li>考試日期以 AIMS 為準。</li></ul>';
+  h+='<h2 style="margin-top:20px">🔠 字體大小</h2><p class="zh">調整內容嘅字體大小(頂部「Aa」掣都可以快速切換)。</p><div class="row"><button class="btn" id="fminus">A−</button><span class="big" id="fval" style="align-self:center;min-width:70px;text-align:center">'+Math.round(FS[fsI]*100)+'%</span><button class="btn" id="fplus">A+</button></div>';
   h+=(typeof aiSettingsHTML=='function'?aiSettingsHTML():'')+'<div class="row"><button class="btn" id="reset">清除所有進度</button></div><p class="zh" style="margin-top:16px">© 2026 Sylvia Cheung. All rights reserved.</p></div>';
   $('#main').innerHTML=h;
+  $('#fminus').onclick=()=>setFont(fsI-1);$('#fplus').onclick=()=>setFont(fsI+1);
   if(typeof aiSettingsBind=='function')aiSettingsBind();
   $('#reset').onclick=()=>openSheet('<h3>確定清除所有進度?</h3><p class="zh">記得了、要再看、你寫的答案都會刪除,不能復原。</p><div class="row"><button class="btn" data-close>取消</button><button class="btn pri" id="doreset">清除</button></div>',()=>{$('#doreset').onclick=()=>{S={cards:{},bm:{},lq:{},ans:{},cn:{},mock:{},wrong:{},drill:null,dans:{}};save();closeSheet();render();};});
 }
@@ -237,3 +239,11 @@ function lib(){
   });
   $('#main').innerHTML=h;
 }
+
+/* 字體大小 */
+const FS=[0.85,1,1.15,1.3,1.5];
+let fsI=1;try{const v=+localStorage.getItem('is-font');if(v>=0&&v<FS.length)fsI=v;}catch(e){}
+function applyFont(){['#main','#sheet'].forEach(q=>{const e=document.querySelector(q);if(e)e.style.zoom=FS[fsI];});const v=document.getElementById('fval');if(v)v.textContent=Math.round(FS[fsI]*100)+'%';}
+function setFont(i){fsI=Math.max(0,Math.min(FS.length-1,i));try{localStorage.setItem('is-font',fsI);}catch(e){}applyFont();}
+applyFont();
+document.getElementById('fontbtn').onclick=()=>setFont(fsI===FS.length-1?0:fsI+1);
